@@ -1544,7 +1544,8 @@
   //   3. The frame is blurred into the visible canvas (cheap at this size)
   //      and blended over the previous one (AMBIENT_BLEND) to smooth
   //      flicker without noticeable lag. The same canvas filter adds the
-  //      saturation; a separate grain layer hides color banding.
+  //      saturation. (A grain layer over the glow was removed in 1.16.2:
+  //      its full-window blend mode cost GPU time on every glow frame.)
   //   Performance: all blur and color work happens in that small canvas.
   //   A CSS filter on the full-window layer (the old version: 40px blur,
   //   on 4K at 2x about 30 million pixels per frame) made the GPU redo it on
@@ -1557,7 +1558,6 @@
   // (YouTube samples the video only now and then and slowly cross-fades)
   // and couldn't be made to cover the window cleanly.
   const AMBIENT_ID = "yt-split-ambient";
-  const AMBIENT_GRAIN_ID = "yt-split-ambient-grain";
   const AMBIENT_ON_CLASS = "yt-split-ambient-on";
   const AMBIENT_SAMPLE_W = 64;
   const AMBIENT_SAMPLE_H = 36;
@@ -1646,16 +1646,12 @@
       root.setAttribute("aria-hidden", "true");
       const canvas = document.createElement("canvas");
       root.appendChild(canvas);
-      const grain = document.createElement("div");
-      grain.id = AMBIENT_GRAIN_ID;
-      grain.setAttribute("aria-hidden", "true");
       const sample = document.createElement("canvas");
       sample.width = AMBIENT_SAMPLE_W;
       sample.height = AMBIENT_SAMPLE_H;
       const frame = document.createElement("canvas");
       ambient = {
         root,
-        grain,
         canvas,
         ctx: canvas.getContext("2d"),
         sample,
@@ -1676,10 +1672,7 @@
       ambient.mode = mode;
       ambient.fresh = true;
     }
-    // Glow before grain in tree order: both are z-index: -1, so tree order
-    // decides which paints on top (the grain, overlay-blended onto the glow).
     if (ambient.root.parentElement !== host) host.appendChild(ambient.root);
-    if (ambient.grain.previousElementSibling !== ambient.root) ambient.root.after(ambient.grain);
     if (!ambient.rafId) ambient.rafId = requestAnimationFrame(ambientTick);
   }
 
@@ -1688,7 +1681,6 @@
     if (!ambient) return;
     if (ambient.rafId) cancelAnimationFrame(ambient.rafId);
     ambient.root.remove();
-    ambient.grain.remove();
     ambient = null;
   }
 
@@ -3289,7 +3281,7 @@
       if (child === primary || child === resizer || child === sidePane) return;
       // Never the video column itself, whichever #primary was picked above.
       if (child.id === "primary") return;
-      if (child.id === AMBIENT_ID || child.id === AMBIENT_GRAIN_ID || child.id === REOPEN_ID) return;
+      if (child.id === AMBIENT_ID || child.id === REOPEN_ID) return;
       moveNode(child, sidePane);
     });
 

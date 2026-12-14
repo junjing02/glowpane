@@ -30,6 +30,11 @@ html.yt-split-active {
   --split-border-strong: var(--yt-spec-10-percent-layer, rgba(255, 255, 255, 0.25));
   --split-text-dim: var(--yt-spec-text-secondary, #aaaaaa);
   --split-text: #f1f1f1;
+  /* Pane titles (Description, Recommended, Comments) over the glow: a soft
+     dark halo keeps the white text readable on any glow color, even a
+     bright sky behind a very see-through pane. */
+  --split-title-shadow: 0 0 1px rgba(0, 0, 0, 0.55), 0 1px 3px rgba(0, 0, 0, 0.5),
+    0 0 10px rgba(0, 0, 0, 0.35);
   /* Translucent pane backgrounds (desc/recs/comments), by request: the
      old solid --split-bg-raised color at 60% opacity, over whatever is
      behind (#columns is transparent, so the page background, or YouTube's
@@ -43,7 +48,6 @@ html.yt-split-active {
   /* Ambient light (our own renderer: content.js "Ambient light" section,
      styled by #yt-split-ambient below). */
   --split-ambient-opacity: 0.7; /* overall strength, 0-1 */
-  --split-ambient-grain: 0.35; /* anti-banding grain, 0 = off */
   /* How far the glow extends past the window on each side, so the blurred
      canvas edges fade out off-screen. Keep it above ~3x the blur
      (AMBIENT_CANVAS_BLUR in content.js, ~72 CSS px): ~216px. The blur and
@@ -58,13 +62,13 @@ html.yt-split-active:not([dark]) {
   --split-border-strong: rgba(0, 0, 0, 0.2);
   --split-text-dim: #606060;
   --split-text: #0f0f0f;
+  --split-title-shadow: 0 0 1px rgba(255, 255, 255, 0.7), 0 1px 3px rgba(255, 255, 255, 0.6),
+    0 0 10px rgba(255, 255, 255, 0.45);
   --split-pane-bg: rgba(242, 242, 242, var(--split-pane-alpha, 0.6));
   /* Ambient light in light theme (an addition over YouTube, which has no
      Ambient mode here): content.js turns the sampled colors into tints
      over white (tintSampleForLightTheme), which does the color work
-     itself (no extra saturation in the canvas filter either). Much less
-     grain (it reads as dirt on white). */
-  --split-ambient-grain: 0.1;
+     itself (no extra saturation in the canvas filter either). */
 }
 
 /* Ambient light on Shorts (content.js "Ambient light on Shorts"): only
@@ -72,13 +76,11 @@ html.yt-split-active:not([dark]) {
    these in step with the two blocks above. */
 html.yt-shorts-glow {
   --split-ambient-opacity: 0.7;
-  --split-ambient-grain: 0.35;
   --split-ambient-overscan: 260px;
   --split-pane-bg: rgba(33, 33, 33, var(--split-pane-alpha, 0.6));
 }
 
 html.yt-shorts-glow:not([dark]) {
-  --split-ambient-grain: 0.1;
   --split-pane-bg: rgba(242, 242, 242, var(--split-pane-alpha, 0.6));
 }
 
@@ -278,28 +280,6 @@ html.yt-split-ambient-on:not([dark]) #yt-split-ambient {
   opacity: var(--split-ambient-opacity-light, var(--split-ambient-opacity));
 }
 
-/* Anti-banding grain: a SEPARATE layer above the glow, never inside the
-   blurred element. (An earlier version put the grain inside the blurred
-   glow, where the blur smeared it into a flat gray haze that dithered
-   nothing, and was still showing, as a whitish film, with ambient mode
-   off.) Overlay-blended so it nudges the glow's own colors lighter or
-   darker rather than adding gray, and only shown while the glow is on. */
-#yt-split-ambient-grain {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.5s ease;
-  mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-size: 200px 200px;
-}
-
-html.yt-split-ambient-on #yt-split-ambient-grain {
-  opacity: var(--split-ambient-grain);
-}
-
 /* Fullscreen: YouTube makes its whole app the fullscreen element and lays
    the player out full-bleed OUTSIDE #columns, so these fixed layers (still
    inside the fullscreen subtree, painting in #columns' isolated layer)
@@ -308,15 +288,12 @@ html.yt-split-ambient-on #yt-split-ambient-grain {
    also skips drawing while fullscreen. Matched both ways: the standard
    :fullscreen state and YouTube's own [fullscreen] attribute. */
 html:has(:fullscreen) #yt-split-ambient,
-html:has(:fullscreen) #yt-split-ambient-grain,
-html:has(ytd-watch-flexy[fullscreen]) #yt-split-ambient,
-html:has(ytd-watch-flexy[fullscreen]) #yt-split-ambient-grain {
+html:has(ytd-watch-flexy[fullscreen]) #yt-split-ambient {
   display: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #yt-split-ambient,
-  #yt-split-ambient-grain {
+  #yt-split-ambient {
     transition: none;
   }
 }
@@ -716,7 +693,8 @@ html.yt-split-active .yt-split-desc-header {
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--split-text-dim);
+  color: var(--split-text);
+  text-shadow: var(--split-title-shadow);
 }
 
 html.yt-split-active .yt-split-desc-header::after {
@@ -1466,7 +1444,8 @@ html.yt-split-active .yt-split-pane-header:not(.yt-split-desc-header) {
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--split-text-dim);
+  color: var(--split-text);
+  text-shadow: var(--split-title-shadow);
 }
 
 /* Recommendations/comments are collapsible too, same idea as the
