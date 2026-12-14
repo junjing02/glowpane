@@ -16,6 +16,7 @@ const DEFAULTS = {
   videoOnRight: false,
   descOnPause: false,
   autoTheater: false,
+  widenOnEnd: true,
   speedRate: "1.5",
 };
 

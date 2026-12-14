@@ -18,6 +18,7 @@
   //   videoOnRight    swap the two columns
   //   descOnPause     open the description while the video is paused
   //   autoTheater     theater mode on in windows too small for the split
+  //   widenOnEnd      widen the side pane and open Recommended when a video ends
   //   speedRate       "My speed"; speedOn: whether new videos start at it
   const DEFAULT_SETTINGS = {
     splitEnabled: true,
@@ -33,6 +34,7 @@
     videoOnRight: false,
     descOnPause: false,
     autoTheater: false,
+    widenOnEnd: true, // off: the layout stays as it is when a video ends
     speedRate: "1.5", // "My speed", a string from the panel dropdown
     speedOn: false, // switched by S and the speed button in the player
   };
@@ -3852,6 +3854,9 @@
     if (player && (player.classList.contains("ad-showing") || player.classList.contains("ad-interrupting"))) return;
     // First, so a problem in the widening can't stop it.
     maybeAskForRating();
+    // "Widen at video end" off (GitHub issue #1: the change was unexpected):
+    // leave the layout exactly as it is.
+    if (!settings.widenOnEnd) return;
     openSideForVideoEnd();
     enterRecsFocusMode();
   }
